@@ -1,0 +1,117 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract TelegramMemeTracker {
+
+    address public owner;
+
+    struct MemeCoin {
+        string name;
+        string symbol;
+        address tokenAddress;
+        uint256 price;
+        uint256 volume;
+        uint256 holders;
+        bool active;
+    }
+
+    mapping(uint256 => MemeCoin) public coins;
+    uint256 public coinCount;
+
+    event CoinAdded(
+        uint256 indexed id,
+        string name,
+        string symbol,
+        address token
+    );
+
+    event CoinUpdated(
+        uint256 indexed id,
+        uint256 price,
+        uint256 volume,
+        uint256 holders
+    );
+
+    event CoinStatusChanged(
+        uint256 indexed id,
+        bool active
+    );
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not authorized");
+        _;
+    }
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function addCoin(
+        string memory _name,
+        string memory _symbol,
+        address _token
+    ) external onlyOwner {
+
+        coinCount++;
+
+        coins[coinCount] = MemeCoin({
+            name: _name,
+            symbol: _symbol,
+            tokenAddress: _token,
+            price: 0,
+            volume: 0,
+            holders: 0,
+            active: true
+        });
+
+        emit CoinAdded(
+            coinCount,
+            _name,
+            _symbol,
+            _token
+        );
+    }
+
+    function updateCoin(
+        uint256 _id,
+        uint256 _price,
+        uint256 _volume,
+        uint256 _holders
+    ) external onlyOwner {
+
+        require(_id > 0 && _id <= coinCount, "Invalid coin");
+
+        MemeCoin storage coin = coins[_id];
+
+        coin.price = _price;
+        coin.volume = _volume;
+        coin.holders = _holders;
+
+        emit CoinUpdated(
+            _id,
+            _price,
+            _volume,
+            _holders
+        );
+    }
+
+    function setActive(
+        uint256 _id,
+        bool _status
+    ) external onlyOwner {
+
+        require(_id > 0 && _id <= coinCount, "Invalid coin");
+
+        coins[_id].active = _status;
+
+        emit CoinStatusChanged(_id, _status);
+    }
+
+    function getCoin(
+        uint256 _id
+    ) external view returns (MemeCoin memory) {
+
+        return coins[_id];
+    }
+}
